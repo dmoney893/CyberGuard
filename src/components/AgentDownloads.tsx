@@ -1,7 +1,7 @@
 export default function AgentDownloads() {
   return (
     <div className="agent-downloads">
-      <a className="agent-install-download" href="/downloads/CyberGuardSetup.exe" download>
+      <a className="agent-install-download" href="https://github.com/dmoney893/CyberGuard/releases/download/Windows_installer_v1.1.0/CyberGuardSetup.exe">
         Download for Windows
       </a>
       <a className="agent-install-download" href={import.meta.env.VITE_MAC_AGENT_DOWNLOAD_URL ?? "https://github.com/dmoney893/CyberGuard/releases/download/mac-agent-v1.2.0/CyberGuard-Agent-mac-arm64.zip"}>
