@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "CyberGuard Website Monitor",
-  "version": "0.3.9",
+  "version": "0.3.10",
   "description": "Monitors visited websites and checks their URLs with CyberGuard.",
   "permissions": [
     "tabs",
@@ -24,11 +24,10 @@
     {
       "matches": [
         "http://localhost:5173/*",
-        "http://127.0.0.1:5173/*"
+        "http://127.0.0.1:5173/*",
+        "https://cyberguard-omega-sable.vercel.app/*"
       ],
-      "js": [
-        "content.js"
-      ],
+      "js": ["content.js"],
       "run_at": "document_idle"
     },
     {
@@ -36,9 +35,7 @@
         "http://*/*",
         "https://*/*"
       ],
-      "js": [
-        "banner.js"
-      ],
+      "js": ["banner.js"],
       "run_at": "document_idle"
     }
   ],
