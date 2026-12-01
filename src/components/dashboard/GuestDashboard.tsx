@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -10,6 +11,8 @@ import {
   ShieldCheck,
   Monitor,
   Lock,
+  Activity,
+  Newspaper,
 } from "lucide-react";
 
 import AuthModal from "../auth/AuthModal";
@@ -17,7 +20,6 @@ import AuthModal from "../auth/AuthModal";
 function GuestDashboard() {
   const navigate = useNavigate();
 
-  // Authentication popup
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
 
@@ -31,7 +33,6 @@ function GuestDashboard() {
     setAuthModalOpen(true);
   };
 
-  // Date
   const currentDate = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
@@ -39,7 +40,6 @@ function GuestDashboard() {
     year: "numeric",
   });
 
-  // Greeting
   const currentHour = new Date().getHours();
 
   let greeting = "Good evening";
@@ -52,7 +52,6 @@ function GuestDashboard() {
 
   return (
     <div className="dashboard">
-      {/* page heading */}
       <div className="dashboard-header">
         <div>
           <p className="dashboard-date">{currentDate}</p>
@@ -70,7 +69,6 @@ function GuestDashboard() {
         </div>
       </div>
 
-      {/* account section */}
       <div className="guest-login-card">
         <div className="guest-login-content">
           <div className="guest-shield-icon">
@@ -106,116 +104,172 @@ function GuestDashboard() {
         </div>
       </div>
 
-      {/* tools */}
-      <h2 className="section-title">Quick Security Tools</h2>
+      <section className="guest-tools-section">
+        <h2 className="section-title">Quick Security Tools</h2>
 
-      <div className="guest-tools-grid">
-        {/* website tracker */}
-        <div className="guest-tool-card">
-          <div className="guest-tool-top">
-            <Globe size={24} />
-            <h3>Website Tracker</h3>
+        <p className="guest-section-description">
+          Explore CyberGuard's security tools without creating an account.
+        </p>
+
+        <div className="guest-tools-grid">
+          <div className="guest-tool-card">
+            <div className="guest-tool-top">
+              <Globe size={24} />
+              <h3>Website Tracker</h3>
+            </div>
+
+            <p>
+              Monitor websites you visit and check them for potential
+              security risks.
+            </p>
+
+            <button
+              className="guest-tool-button"
+              onClick={() => navigate("/website-tracker")}
+            >
+              Open Website Tracker
+            </button>
           </div>
 
-          <p>
-            Monitor websites you visit and check them for potential
-            security risks.
-          </p>
+          <div className="guest-tool-card">
+            <div className="guest-tool-top">
+              <Mail size={24} />
+              <h3>Email Scanner</h3>
+            </div>
 
-          <button
-            className="guest-tool-button"
-            onClick={() => navigate("/website-tracker")}
-          >
-            Open Website Tracker
-          </button>
-        </div>
+            <p>
+              Scan emails and sender information for signs of phishing.
+            </p>
 
-        {/* email scanner */}
-        <div className="guest-tool-card">
-          <div className="guest-tool-top">
-            <Mail size={24} />
-            <h3>Email Scanner</h3>
+            <button
+              className="guest-tool-button"
+              onClick={() => navigate("/email-scanner")}
+            >
+              Scan an Email
+            </button>
           </div>
 
-          <p>
-            Scan emails and sender information for signs of phishing.
-          </p>
+          <div className="guest-tool-card">
+            <div className="guest-tool-top">
+              <Search size={24} />
+              <h3>Security Checker</h3>
+            </div>
 
-          <button
-            className="guest-tool-button"
-            onClick={() => navigate("/email-scanner")}
-          >
-            Scan an Email
-          </button>
-        </div>
+            <p>
+              Check files, passwords, phone numbers, email
+              addresses, and data breaches.
+            </p>
 
-        {/* security checker */}
-        <div className="guest-tool-card">
-          <div className="guest-tool-top">
-            <Search size={24} />
-            <h3>Security Checker</h3>
+            <button
+              className="guest-tool-button"
+              onClick={() => navigate("/security-checker")}
+            >
+              Open Security Checker
+            </button>
           </div>
 
-          <p>
-            Check files, passwords, phone numbers, email
-            addresses, and data breaches.
-          </p>
+          <div className="guest-tool-card">
+            <div className="guest-tool-top">
+              <Bot size={24} />
+              <h3>Cyber Assistant</h3>
+            </div>
 
-          <button
-            className="guest-tool-button"
-            onClick={() => navigate("/security-checker")}
-          >
-            Open Security Checker
-          </button>
-        </div>
+            <p>
+              Ask cybersecurity questions and get help understanding threats.
+            </p>
 
-        {/* device scanner - login required */}
-        <div className="guest-tool-card locked-tool-card">
-          <div className="guest-tool-top">
-            <Monitor size={24} />
-            <h3>Device Scanner</h3>
-
-            <span className="login-required-badge">
-              <Lock size={12} />
-              Login Required
-            </span>
+            <button
+              className="guest-tool-button"
+              onClick={() => navigate("/cyber-assistant")}
+            >
+              Open Cyber Assistant
+            </button>
           </div>
 
-          <p>
-            Scan your Windows device for potential security threats.
-          </p>
+          <div className="guest-tool-card">
+            <div className="guest-tool-top">
+              <Newspaper size={24} />
+              <h3>Cybersecurity News</h3>
+            </div>
 
-          <button
-            className="guest-tool-button"
-            onClick={openLogin}
-          >
-            <Lock size={15} />
-            Log In to Use
-          </button>
+            <p>
+              Stay informed about the latest cybersecurity threats,
+              vulnerabilities, and industry news.
+            </p>
+
+            <button
+              className="guest-tool-button"
+              onClick={() => navigate("/news")}
+            >
+              View Latest News
+            </button>
+          </div>
         </div>
+      </section>
 
-        {/* cyber assistant */}
-        <div className="guest-tool-card">
-          <div className="guest-tool-top">
-            <Bot size={24} />
-            <h3>Cyber Assistant</h3>
+      <section className="guest-tools-section guest-account-tools-section">
+        <h2 className="section-title guest-account-section-title">
+          <Lock size={20} />
+          Account-Required Security Tools
+        </h2>
+
+        <p className="guest-section-description">
+          Log in or create an account to unlock advanced device protection
+          and system monitoring.
+        </p>
+
+        <div className="guest-tools-grid">
+          <div className="guest-tool-card locked-tool-card">
+            <div className="guest-tool-top">
+              <Monitor size={24} />
+              <h3>Device Scanner</h3>
+
+              <span className="login-required-badge">
+                <Lock size={12} />
+                Login Required
+              </span>
+            </div>
+
+            <p>
+              Scan your Windows device for potential security threats.
+            </p>
+
+            <button
+              className="guest-tool-button"
+              onClick={openLogin}
+            >
+              <Lock size={15} />
+              Log In to Use
+            </button>
           </div>
 
-          <p>
-            Ask cybersecurity questions and get help understandingthreats.
-          </p>
+          <div className="guest-tool-card locked-tool-card">
+            <div className="guest-tool-top">
+              <Activity size={24} />
+              <h3>System Guardian</h3>
 
-          <button
-            className="guest-tool-button"
-            type="button"
-            onClick={() => navigate("/cyber-assistant")}
-          >
-            Open Cyber Assistant
-          </button>
+              <span className="login-required-badge">
+                <Lock size={12} />
+                Login Required
+              </span>
+            </div>
+
+            <p>
+              Monitor system performance, network activity, running
+              processes, and startup applications.
+            </p>
+
+            <button
+              className="guest-tool-button"
+              onClick={openLogin}
+            >
+              <Lock size={15} />
+              Log In to Use
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
-      {/* authentication popup */}
       <AuthModal
         key={authMode}
         isOpen={authModalOpen}

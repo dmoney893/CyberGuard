@@ -632,9 +632,9 @@ body {
 }
 
 /* Center Cyber Assistant when it is the last card */
-.guest-tools-grid .guest-tool-card:last-child {
+.guest-tools-grid .guest-tool-card:last-child:nth-child(odd) {
   grid-column: 1 / -1;
-  width: calc(50% - 11px);
+  width: calc(50% - 9px);
   justify-self: center;
 }
 
@@ -1644,4 +1644,46 @@ body {
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+
+.guest-tools-section {
+  margin-bottom: 32px;
+}
+
+.guest-tools-section .section-title {
+  margin-bottom: 8px;
+}
+
+.guest-section-description {
+  margin: 0 0 20px;
+  color: #667085;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.guest-account-tools-section {
+  padding-top: 28px;
+  border-top: 1px solid #b8c0cc;
+}
+
+.guest-account-section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guest-account-section-title svg {
+  color: #4169e1;
+}
+
+.guest-account-tools-section .guest-tool-top {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 700px) {
+  .guest-tools-grid .guest-tool-card:last-child:nth-child(odd) {
+    grid-column: auto;
+    width: 100%;
+  }
 }
