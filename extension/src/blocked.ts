@@ -1,6 +1,5 @@
 declare const chrome: {
 	tabs: {
-		query(options: { url: string[] }): Promise<{ url?: string }[]>;
 		create(options: { url: string }): Promise<unknown>;
 	};
 	runtime: {
@@ -50,22 +49,8 @@ declare const chrome: {
 		anchor.addEventListener("click", async (event) => {
 			event.preventDefault();
 			try {
-				const tabs = await chrome.tabs.query({
-					url: ["http://localhost:5173/*", "http://127.0.0.1:5173/*"],
-				});
-				const existing = tabs.find(
-					(tab) =>
-						tab.url &&
-						["http://localhost:5173", "http://127.0.0.1:5173"].includes(
-							new URL(tab.url).origin,
-						),
-				);
-				const target = new URL(anchor.href);
-				const origin = existing?.url
-					? new URL(existing.url).origin
-					: target.origin;
 				await chrome.tabs.create({
-					url: `${origin}${target.pathname}${target.search}`,
+					url: anchor.href,
 				});
 			} catch {
 				location.href = anchor.href;
