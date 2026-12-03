@@ -100,12 +100,30 @@ function AuthModal({
       return;
     }
 
+    const usernameClient = supabase;
+    if (usernameClient) {
+      const { data: available, error: availabilityError } = await usernameClient.rpc(
+        "username_available",
+        { requested: username }
+      );
+
+      if (!availabilityError && available === false) {
+        setSubmitting(false);
+        setError("That username is already taken. Please choose another.");
+        return;
+      }
+    }
+
     const { error } = await signUp(email, password, { username, firstName, lastName });
 
     setSubmitting(false);
 
     if (error) {
-      setError(error.message);
+      setError(
+        error.message.includes("Database error saving new user")
+          ? "We couldn't create your account. That username may already be taken, so try a different one."
+          : error.message
+      );
       return;
     }
 
