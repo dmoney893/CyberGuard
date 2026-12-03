@@ -28,6 +28,7 @@ import "./App.css";
 function App() {
   const { session, loading } = useAuth();
   const location = useLocation();
+  const isResetPage = location.pathname === "/reset-password";
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
@@ -35,7 +36,7 @@ function App() {
   const [agentModalOpen, setAgentModalOpen] = useState(false);
 
   useEffect(() => {
-    if (loading || !session?.user.id) {
+    if (loading || !session?.user.id || isResetPage) {
       setAgentModalOpen(false);
       return;
     }
@@ -51,7 +52,7 @@ function App() {
     }
 
     setAgentModalOpen(true);
-  }, [loading, session?.user.id]);
+  }, [loading, session?.user.id, isResetPage]);
 
   const closeAgentModal = () => {
     setAgentModalOpen(false);

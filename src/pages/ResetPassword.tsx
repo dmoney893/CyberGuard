@@ -7,6 +7,7 @@ import {
   onPasswordRecovery,
   sessionIsRecovery,
 } from "../lib/passwordRecovery";
+import cyberGuardLogo from "../assets/logo.png";
 import "./ResetPassword.css";
 
 type Status = "waiting" | "ready" | "invalid" | "done";
@@ -71,6 +72,8 @@ export default function ResetPassword() {
   return (
     <div className="reset-page">
       <div className="reset-card">
+        <img className="reset-logo" src={cyberGuardLogo} alt="CyberGuard logo" />
+
         {status === "waiting" && <p>Checking your reset link...</p>}
 
         {status === "invalid" && (
