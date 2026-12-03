@@ -178,9 +178,13 @@ function AuthModal({
             <img src={cyberGuardLogo} alt="CyberGuard logo" />
           </div>
 
-          <h2>{title}</h2>
+          {!resetSent && !success && (
+            <>
+              <h2>{title}</h2>
 
-          <p>{subtitle}</p>
+              <p>{subtitle}</p>
+            </>
+          )}
         </div>
 
         {resetSent ? (
