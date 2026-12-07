@@ -1,5 +1,14 @@
 # CyberGuard
 
+# Windows Desktop Agent
+
+When installing CyberGuard on Windows, Microsoft Defender SmartScreen may display a "Windows protected your PC" warning. This may occur because CyberGuard is currently distributed without a digital code-signing certificate.
+
+If you encounter this warning:
+1. Click More info.
+2. Click Run anyway.
+3. Then follow the installation process
+
 ## Mac desktop agent (Apple Silicon test build)
 
 The agent runs locally; the website and hosted backend cannot access a computer's
