@@ -188,3 +188,19 @@
   font-weight: 600;
   color: #244d9a;
 }
+
+.announcement-delete-dialog {
+  max-width: 460px;
+}
+.announcement-delete-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.org-page .announcement-delete-dialog .announcement-delete-confirm {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+}
+.org-page .announcement-delete-dialog .announcement-delete-confirm:hover:not(:disabled) {
+  background: #912018;
+}

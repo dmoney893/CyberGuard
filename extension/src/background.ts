@@ -8,6 +8,7 @@ import {
 	withRuleLock,
 	type ProtectionMessage,
 } from "./organization-protection.js";
+import { matchesDomain } from "./organization-policy.js";
 import { RedirectTracker, type NavigationRequest } from "./redirect-tracker.js";
 
 const redirects = new RedirectTracker();
@@ -133,6 +134,8 @@ declare const chrome: {
 		};
 	};
 	tabs: {
+		get(tabId: number): Promise<TabUpdate>;
+		update(tabId: number, options: { url: string }): Promise<unknown>;
 		onRemoved: { addListener(callback: (tabId: number) => void): void };
 		onUpdated: {
 			addListener(
@@ -269,6 +272,9 @@ chrome.webRequest.onBeforeRedirect.addListener(
 );
 chrome.webNavigation.onCommitted.addListener((event) => {
 	if (event.frameId !== 0 || !parseWebsiteUrl(event.url)) return;
+	void enforceBlockedNavigation(event.tabId, event.url).catch((error) =>
+		console.error("CyberGuard navigation protection failed", error),
+	);
 	trackRedirect(() =>
 		redirects.commit(
 			event.tabId,
@@ -343,6 +349,7 @@ async function annotateRedirect(event: NavigationRequest) {
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
 	if (changeInfo.status !== "complete" && !changeInfo.url) return;
 	if (typeof tab.url !== "string") return;
+	if (await enforceBlockedNavigation(tabId, tab.url)) return;
 	if (!(await isForegroundTab(tabId))) return;
 	await recordWebsite(tab.url);
 });
@@ -433,6 +440,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 					throw new Error("Untrusted blocking request.");
 			}
 			await setSiteBlocked(message.domain, message.blocked);
+			if (message.blocked) {
+				const tabs = await chrome.tabs.query({});
+				await Promise.all(tabs.map((tab) => tab.id !== undefined && tab.url
+					? enforceBlockedNavigation(tab.id, tab.url) : Promise.resolve(false)));
+			}
 			sendResponse({ ok: true });
 			return;
 		}
@@ -1175,6 +1187,28 @@ async function updateBadge(riskLevel: string) {
 			color: riskLevel === "HIGH_RISK" ? "#b42318" : "#b54708",
 		});
 	}
+}
+
+// Service-worker responses can bypass network rules. Check committed pages too,
+// including background tabs, and recheck the current URL after asynchronous work.
+async function enforceBlockedNavigation(tabId: number, input: string) {
+  const url = parseWebsiteUrl(input);
+  if (!url) return false;
+  const rules = await chrome.declarativeNetRequest.getDynamicRules();
+  const rule = rules.find((rule) =>
+    rule.action.type === "block" &&
+    rule.condition.requestDomains?.some((domain) => matchesDomain(url.hostname, domain)),
+  );
+  if (!rule) return false;
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.url !== input) return false;
+  const domain = rule.condition.requestDomains.find((domain) => matchesDomain(url.hostname, domain))!;
+  const personal = rule.id < ORGANIZATION_RULE_START;
+  await chrome.tabs.update(tabId, {
+    url: chrome.runtime.getURL("blocked.html") + "?domain=" + encodeURIComponent(domain) +
+      (personal ? "&personal=1" : "") + "#" + input,
+  });
+  return true;
 }
 
 function setSiteBlocked(domain: string, blocked: boolean) {
