@@ -3,11 +3,8 @@ import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bot, SendHorizontal } from "lucide-react";
 
-import {
-  SUGGESTED_PROMPTS,
-  assistantProvider,
-  type AssistantMessage,
-} from "../lib/assistant";
+import { assistantProvider, type AssistantMessage } from "../lib/assistant";
+import { useProfile } from "../context/ProfileContext";
 
 import "./CyberAssistant.css";
 
@@ -15,12 +12,16 @@ function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-const WELCOME: AssistantMessage = {
-  id: "welcome",
-  role: "assistant",
-  content:
-    "Hi — I am CyberGuard’s Cyber Assistant. Ask any cybersecurity question, or ask where to find something in the app (for example Email Scanner or Website Tracker). Pick a suggestion or type your own question.",
-};
+function welcomeMessage(firstName?: string | null): AssistantMessage {
+  const name = firstName?.trim();
+  return {
+    id: "welcome",
+    role: "assistant",
+    content: name
+      ? `Hi ${name}, how can I help you?`
+      : "Hi, how can I help you?",
+  };
+}
 
 const LINK_PATTERN = /\[([^\]]+)\]\((\/[a-z0-9\-/?=#]*)\)/gi;
 
@@ -53,54 +54,65 @@ function renderInline(text: string): ReactNode[] {
   return nodes.length > 0 ? nodes : [text];
 }
 
+function plainText(content: string): string {
+  return content
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)/g, "$1")
+    .replace(/\*\*/g, "")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/^[\-*•]\s+/gm, "")
+    .trim();
+}
+
 function formatReply(content: string) {
-  return content.split("\n").map((line, index) => {
-    const trimmed = line.trim();
-    if (!trimmed) {
-      return <br key={index} />;
-    }
+  return plainText(content)
+    .split("\n")
+    .map((line, index) => {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        return <br key={index} />;
+      }
 
-    if (
-      trimmed.startsWith("**") &&
-      trimmed.endsWith("**") &&
-      !trimmed.slice(2, -2).includes("**")
-    ) {
-      return (
-        <p key={index} className="assistant-msg-heading">
-          {trimmed.slice(2, -2)}
-        </p>
-      );
-    }
+      if (/^\d+\.\s/.test(trimmed)) {
+        return (
+          <p key={index} className="assistant-msg-step">
+            {renderInline(trimmed)}
+          </p>
+        );
+      }
 
-    if (trimmed.startsWith("- ")) {
-      return (
-        <p key={index} className="assistant-msg-bullet">
-          {renderInline(trimmed)}
-        </p>
-      );
-    }
-
-    if (/^\d+\.\s/.test(trimmed)) {
-      return (
-        <p key={index} className="assistant-msg-step">
-          {renderInline(trimmed)}
-        </p>
-      );
-    }
-
-    return <p key={index}>{renderInline(line)}</p>;
-  });
+      return <p key={index}>{renderInline(trimmed)}</p>;
+    });
 }
 
 function CyberAssistant() {
+  const { profile } = useProfile();
+  const firstName = profile?.first_name?.trim() || null;
   const [searchParams, setSearchParams] = useSearchParams();
-  const [messages, setMessages] = useState<AssistantMessage[]>([WELCOME]);
+  const [messages, setMessages] = useState<AssistantMessage[]>(() => [
+    welcomeMessage(null),
+  ]);
   const [input, setInput] = useState("");
   const [isReplying, setIsReplying] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const messagesRef = useRef(messages);
   const isReplyingRef = useRef(isReplying);
-  const prefillHandled = useRef(false);
+  const askedQuestion = useRef<string | null>(null);
+
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev[0]?.id !== "welcome") {
+        return prev;
+      }
+      const nextWelcome = welcomeMessage(firstName);
+      if (prev[0].content === nextWelcome.content) {
+        return prev;
+      }
+      return [nextWelcome, ...prev.slice(1)];
+    });
+  }, [firstName]);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -113,6 +125,11 @@ function CyberAssistant() {
       el.scrollTop = el.scrollHeight;
     }
   }, [messages, isReplying]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 80);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   async function sendMessage(rawText: string) {
     const text = rawText.trim();
@@ -159,21 +176,18 @@ function CyberAssistant() {
   }
 
   useEffect(() => {
-    if (prefillHandled.current) {
+    const question = searchParams.get("q")?.trim();
+    if (!question || askedQuestion.current === question) {
       return;
     }
-
-    const q = searchParams.get("q");
-    if (!q?.trim()) {
-      return;
-    }
-
-    prefillHandled.current = true;
-    setSearchParams({}, { replace: true });
-    void sendMessage(q);
-    // Prefill from dashboard deep-link once on mount.
+    askedQuestion.current = question;
+    const next = new URLSearchParams(searchParams);
+    next.delete("q");
+    setSearchParams(next, { replace: true });
+    void sendMessage(question);
+    // The question is read once from the URL when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [searchParams, setSearchParams]);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -196,14 +210,12 @@ function CyberAssistant() {
           </div>
           <div>
             <h1>Cyber Assistant</h1>
-            <p>
-              Ask cybersecurity questions and get clear, practical guidance.
-            </p>
+            <p>Ask a security question or where to find a CyberGuard tool.</p>
           </div>
         </div>
       </header>
 
-      <div className="assistant-panel">
+      <section className="assistant-panel" aria-label="Cyber Assistant chat">
         <div className="assistant-thread" ref={threadRef}>
           {messages.map((message) => (
             <div
@@ -211,9 +223,7 @@ function CyberAssistant() {
               className={`assistant-bubble assistant-bubble-${message.role}`}
             >
               {message.role === "assistant" ? (
-                <div className="assistant-bubble-body">
-                  {formatReply(message.content)}
-                </div>
+                <div>{formatReply(message.content)}</div>
               ) : (
                 <p>{message.content}</p>
               )}
@@ -222,10 +232,7 @@ function CyberAssistant() {
 
           {isReplying && (
             <div className="assistant-bubble assistant-bubble-assistant">
-              <div
-                className="assistant-typing"
-                aria-label="Assistant is typing"
-              >
+              <div className="assistant-typing" aria-label="Assistant is typing">
                 <span />
                 <span />
                 <span />
@@ -234,26 +241,13 @@ function CyberAssistant() {
           )}
         </div>
 
-        <div className="assistant-suggestions">
-          {SUGGESTED_PROMPTS.map((prompt) => (
-            <button
-              key={prompt}
-              type="button"
-              className="assistant-chip"
-              disabled={isReplying}
-              onClick={() => void sendMessage(prompt)}
-            >
-              {prompt}
-            </button>
-          ))}
-        </div>
-
         <form className="assistant-composer" onSubmit={onSubmit}>
           <textarea
+            ref={inputRef}
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Ask a security question or where to find a tool…"
+            placeholder="Ask a security question…"
             rows={2}
             disabled={isReplying}
             aria-label="Message to Cyber Assistant"
@@ -267,7 +261,7 @@ function CyberAssistant() {
             <SendHorizontal size={18} />
           </button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }
