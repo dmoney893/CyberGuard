@@ -27,7 +27,7 @@ type Website = {
   explanation: string[];
 };
 
-type SortField = "domain" | "riskScore" | "riskLevel" | "timeVisited";
+type SortField = "domain" | "riskScore" | "riskLevel" | "timeVisited"| "blocked";
 type SortDirection = "asc" | "desc";
 type DateFilter = "all" | "today" | "7days" | "30days";
 type UrlTooltip = { url: string; x: number; y: number } | null;
@@ -166,8 +166,8 @@ function WebsiteTrackerContent() {
   const [selectedFinding, setSelectedFinding] =
     useState<WebsiteFindingPreview | null>(null);
   const [search, setSearch] = useState("");
-  const [sortField, setSortField] = useState<SortField>("timeVisited");
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
+  const [sortField, setSortField] = useState<SortField | null>(null);
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [dateFilter, setDateFilter] = useState<DateFilter>("all");
   const [websites, setWebsites] = useState<Website[]>([]);
   const [loading, setLoading] = useState(true);
@@ -284,11 +284,9 @@ function WebsiteTrackerContent() {
       setSortDirection("asc");
     } else if (sortDirection === "asc") {
       setSortDirection("desc");
-    } else if (field === "timeVisited") {
-      setSortDirection("asc");
     } else {
-      setSortField("timeVisited");
-      setSortDirection("desc");
+      setSortField(null);
+      setSortDirection("asc");
     }
   };
 
@@ -302,7 +300,28 @@ function WebsiteTrackerContent() {
       );
     })
     .sort((a, b) => {
+      if (sortField === null) {
+        return Date.parse(b.visitedAt) - Date.parse(a.visitedAt);
+      }
+
       let comparison = 0;
+
+      if (sortField === "blocked") {
+        if (blockedDomains === null || blockingConnecting) {
+          return Date.parse(b.visitedAt) - Date.parse(a.visitedAt);
+        }
+
+        const isBlocked = (website: Website) => {
+          const hostname = new URL(website.url).hostname;
+
+          return blockedDomains.some(
+            (domain) =>
+              hostname === domain || hostname.endsWith(`.${domain}`),
+          );
+        };
+
+        comparison = Number(isBlocked(a)) - Number(isBlocked(b));
+      }
       if (sortField === "domain") {
         comparison = a.domain.localeCompare(b.domain);
       }
@@ -578,29 +597,48 @@ function WebsiteTrackerContent() {
         <div className="tracker-table-header">
           <button onClick={() => handleSort("domain")}>
             Domain
-            {sortField === "domain" && (sortDirection === "asc" ? " ↑" : " ↓")}
+            {sortField !== "domain"
+              ? " ↕"
+              : sortDirection === "asc"
+                ? " ↑"
+                : " ↓"}
           </button>
 
           <button onClick={() => handleSort("riskScore")}>
             Risk Score
-            {sortField === "riskScore" &&
-              (sortDirection === "asc" ? " ↑" : " ↓")}
+            {sortField !== "riskScore"
+              ? " ↕"
+              : sortDirection === "asc"
+                ? " ↑"
+                : " ↓"}
           </button>
 
           <button onClick={() => handleSort("riskLevel")}>
             Risk Level
-            {sortField === "riskLevel" &&
-              (sortDirection === "asc" ? " ↑" : " ↓")}
+            {sortField !== "riskLevel"
+              ? " ↕"
+              : sortDirection === "asc"
+                ? " ↑"
+                : " ↓"}
           </button>
-
           <button onClick={() => handleSort("timeVisited")}>
             Time Visited
-            {sortField === "timeVisited" &&
-              (sortDirection === "asc" ? " ↑" : " ↓")}
+            {sortField !== "timeVisited"
+              ? " ↕"
+              : sortDirection === "asc"
+                ? " ↑"
+                : " ↓"}
           </button>
 
           <span>Explanation</span>
-          <span>Blocking</span>
+          <button onClick={() => handleSort("blocked")}>
+            Blocking
+            {sortField !== "blocked"
+              ? " ↕"
+              : sortDirection === "asc"
+                ? " ↑"
+                : " ↓"}
+          </button>
           <span>Share with team</span>
           <span>Delete</span>
         </div>
