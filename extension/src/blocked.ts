@@ -59,6 +59,12 @@ declare const chrome: {
 	}
 	connectLink(dashboard);
 	connectLink(review);
+  if (new URL(location.href).searchParams.get("personal") === "1") {
+    document.querySelector("#organization")!.textContent = "Blocked by your personal website rules";
+    document.querySelector("#explanation")!.textContent = "You blocked this website in CyberGuard. Unblock it from Website Tracker or the extension popup.";
+    document.querySelector("#sharing")!.textContent = "This visit is not reported to your organization.";
+    return;
+  }
 	// Local context only. Opening the form sends no request; the member must sign in and submit.
 	void chrome.runtime
 		.sendMessage({

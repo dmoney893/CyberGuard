@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Newspaper, RefreshCw } from "lucide-react";
+import DeleteAnnouncementDialog from "./DeleteAnnouncementDialog";
 import PublishGeneralAnnouncement from "./PublishGeneralAnnouncement";
 import { supabase } from "../lib/supabase";
 import {
@@ -31,6 +32,7 @@ export default function OrganizationNotices({
   const [actionError, setActionError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState("");
+  const [deletingAnnouncement, setDeletingAnnouncement] = useState<{ id: string; title: string } | null>(null);
   const [publishingAnnouncement, setPublishingAnnouncement] = useState(false);
   const changing = useRef(false);
   const now = useOrganizationClock();
@@ -293,6 +295,9 @@ export default function OrganizationNotices({
                     else setReload((value) => value + 1);
                   }}>Acknowledge announcement</button>
                 ) : null}
+                {isAdmin && (
+                  <button disabled={!!pending} onClick={() => setDeletingAnnouncement({ id: announcement.id, title: announcement.title })}>Delete</button>
+                )}
                 {isAdmin && !announcement.archived_at && (
                   <button
                     disabled={!!pending}
@@ -402,6 +407,20 @@ export default function OrganizationNotices({
           );
         })}
       </div>
+      {isAdmin && deletingAnnouncement && (
+        <DeleteAnnouncementDialog
+          key={`${organizationId}:${deletingAnnouncement.id}`}
+          announcement={deletingAnnouncement}
+          organizationId={organizationId}
+          onClose={() => setDeletingAnnouncement(null)}
+          onDeleted={() => {
+            setDeletingAnnouncement(null);
+            setActionError("");
+            setMessage("Announcement deleted.");
+            setReload((value) => value + 1);
+          }}
+        />
+      )}
       {publishingAnnouncement && (
         <PublishGeneralAnnouncement
           organizations={[{ id: organizationId, name: "This organization" }]}
