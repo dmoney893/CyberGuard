@@ -22,6 +22,8 @@ type ScoredTopic = {
 type ScoredFeature = {
   feature: PlatformFeature;
   score: number;
+  coverage: number;
+  keywordScore: number;
 };
 
 /** Phrases that indicate the user wants attack/abuse help — refuse. */
@@ -67,6 +69,10 @@ const NAV_INTENTS = [
   "cannot find",
   "cant find",
   "looking for",
+  "where's",
+  "wheres",
+  "which page",
+  "which menu",
 ];
 
 const RECOVERY_HINTS = [
@@ -82,18 +88,95 @@ const RECOVERY_HINTS = [
   "someone got into",
 ];
 
+const QUERY_STOP = new Set([
+  "the",
+  "and",
+  "for",
+  "you",
+  "your",
+  "how",
+  "can",
+  "where",
+  "wheres",
+  "what",
+  "when",
+  "does",
+  "this",
+  "that",
+  "with",
+  "from",
+  "into",
+  "about",
+  "have",
+  "need",
+  "want",
+  "please",
+  "open",
+  "find",
+  "show",
+  "tell",
+  "inside",
+  "app",
+  "page",
+]);
+
 function normalize(text: string): string {
   return text
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/[“”]/g, '"')
-    .replace(/[^a-z0-9@./+\-'\s]/g, " ")
+    .replace(/-/g, " ")
+    .replace(/[^a-z0-9@./+'\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function sameWord(word: string, part: string): boolean {
+  return word === part || word === `${part}s` || part === `${word}s`;
+}
+
+function phraseIn(text: string, keyword: string): boolean {
+  const needle = keyword.toLowerCase().trim();
+  if (!needle) {
+    return false;
+  }
+  if (text.includes(needle)) {
+    return true;
+  }
+  if (needle.endsWith("s") && needle.length > 3 && text.includes(needle.slice(0, -1))) {
+    return true;
+  }
+  if (text.includes(`${needle}s`)) {
+    return true;
+  }
+
+  // "scan my device" should match the keyword "scan device".
+  const parts = needle.split(" ").filter((part) => part.length >= 3);
+  if (parts.length < 2) {
+    return false;
+  }
+  const words = text.split(" ");
+  let index = 0;
+  for (const part of parts) {
+    const limit =
+      index === 0 ? words.length : Math.min(words.length, index + 3);
+    let found = -1;
+    for (let i = index; i < limit; i += 1) {
+      if (sameWord(words[i], part)) {
+        found = i;
+        break;
+      }
+    }
+    if (found === -1) {
+      return false;
+    }
+    index = found + 1;
+  }
+  return true;
 }
 
 function includesKeyword(text: string, keyword: string): boolean {
@@ -103,7 +186,7 @@ function includesKeyword(text: string, keyword: string): boolean {
   }
 
   if (needle.includes(" ")) {
-    return text.includes(needle);
+    return phraseIn(text, needle);
   }
 
   const variants = new Set([needle]);
@@ -135,7 +218,7 @@ function keywordWeight(keyword: string): number {
   if (words === 2 || len >= 10) {
     return 3;
   }
-  if (len >= 6) {
+  if (len >= 5) {
     return 2;
   }
   return 1;
@@ -145,47 +228,129 @@ function hasNavIntent(text: string): boolean {
   return NAV_INTENTS.some((intent) => text.includes(intent));
 }
 
-function scoreFeature(text: string, feature: PlatformFeature): number {
-  let score = 0;
-  let hits = 0;
+function editDistance(a: string, b: string): number {
+  if (a === b) {
+    return 0;
+  }
+  if (Math.abs(a.length - b.length) > 1) {
+    return 2;
+  }
+
+  const cols = b.length + 1;
+  let previous = Array.from({ length: cols }, (_, index) => index);
+
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    let rowMin = i;
+    for (let j = 1; j < cols; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const value = Math.min(
+        previous[j] + 1,
+        current[j - 1] + 1,
+        previous[j - 1] + cost,
+      );
+      current.push(value);
+      if (value < rowMin) {
+        rowMin = value;
+      }
+    }
+    if (rowMin > 1) {
+      return 2;
+    }
+    previous = current;
+  }
+
+  return previous[cols - 1];
+}
+
+function sameToken(a: string, b: string): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (a.length > 3 && b.length > 3 && (a === `${b}s` || b === `${a}s`)) {
+    return true;
+  }
+  return (
+    a.length >= 6 &&
+    b.length >= 6 &&
+    Math.abs(a.length - b.length) <= 1 &&
+    editDistance(a, b) <= 1
+  );
+}
+
+function tokensOf(value: string): string[] {
+  return normalize(value)
+    .split(" ")
+    .filter((token) => token.length >= 3 && !QUERY_STOP.has(token));
+}
+
+function nameCoverage(text: string, name: string): number {
+  const nameTokens = tokensOf(name);
+  if (nameTokens.length === 0) {
+    return 0;
+  }
+  const queryTokens = tokensOf(text);
+  const hits = nameTokens.filter(
+    (nameToken) =>
+      queryTokens.some((queryToken) => sameToken(queryToken, nameToken)) ||
+      includesKeyword(text, nameToken),
+  ).length;
+  return hits / nameTokens.length;
+}
+
+function scoreFeature(text: string, feature: PlatformFeature): ScoredFeature {
+  let keywordScore = 0;
+  let keywordHits = 0;
 
   for (const keyword of feature.keywords) {
-    if (includesKeyword(text, keyword) || text.includes(keyword)) {
-      score += keywordWeight(keyword);
-      hits += 1;
+    if (phraseIn(text, keyword) || includesKeyword(text, keyword)) {
+      keywordScore += keywordWeight(keyword);
+      keywordHits += 1;
     }
   }
 
+  const coverage = nameCoverage(text, feature.name);
+  let score = keywordScore;
+  let hits = keywordHits;
+  if (coverage === 1) {
+    score += 8;
+    hits += 1;
+  } else if (coverage >= 0.67) {
+    score += 5;
+    hits += 1;
+  } else if (coverage >= 0.5) {
+    score += 2;
+    hits += 1;
+  }
+
   if (hits === 0) {
-    return 0;
+    return { feature, score: 0, coverage, keywordScore: 0 };
   }
 
   if (hits >= 2) {
     score += 2;
   }
 
-  if (hasNavIntent(text)) {
-    score += 4;
-  }
-
-  // Exact feature name is a strong signal.
-  if (text.includes(feature.name.toLowerCase())) {
-    score += 5;
-  }
-
-  return score;
+  return { feature, score, coverage, keywordScore };
 }
 
 function rankFeatures(text: string): ScoredFeature[] {
-  return PLATFORM_FEATURES.map((feature) => ({
-    feature,
-    score: scoreFeature(text, feature),
-  }))
+  return PLATFORM_FEATURES.map((feature) => scoreFeature(text, feature))
     .filter((entry) => entry.score > 0)
     .sort(
       (a, b) =>
         b.score - a.score || a.feature.name.localeCompare(b.feature.name),
     );
+}
+
+function isSpecificMatch(entry: ScoredFeature): boolean {
+  if (entry.coverage === 1 && entry.score >= 6) {
+    return true;
+  }
+  if (entry.keywordScore >= 5) {
+    return true;
+  }
+  return entry.score >= 8;
 }
 
 function scoreTopic(text: string, topic: KnowledgeTopic): number {
@@ -297,13 +462,33 @@ function applyRecoveryBias(text: string, ranked: ScoredTopic[]): ScoredTopic[] {
     );
 }
 
+const CATALOG_INTENTS = [
+  "what can you",
+  "what do you do",
+  "what can cyberguard",
+  "what is cyberguard",
+  "what's cyberguard",
+  "what features",
+  "which features",
+  "what tools",
+  "which tools",
+  "what pages",
+  "which pages",
+  "list the",
+  "everything in",
+  "help me with cyberguard",
+];
+
 function wantsPlatformHelp(text: string): boolean {
   return (
     hasNavIntent(text) ||
     text.includes("cyberguard") ||
     text.includes("this app") ||
     text.includes("the app") ||
-    text.includes("platform") ||
+    text.includes("this program") ||
+    text.includes("the program") ||
+    text.includes("this platform") ||
+    text.includes("the platform") ||
     text.includes("sidebar") ||
     text.includes("menu") ||
     text.includes("feature") ||
@@ -311,44 +496,28 @@ function wantsPlatformHelp(text: string): boolean {
   );
 }
 
-function matchPlatformReply(text: string): string | null {
-  const ranked = rankFeatures(text);
-  if (ranked.length === 0) {
-    if (
-      wantsPlatformHelp(text) &&
-      (text.includes("what can") ||
-        text.includes("features") ||
-        text.includes("tools") ||
-        text.includes("pages") ||
-        text.includes("where"))
-    ) {
-      return platformCatalogReply();
-    }
-    return null;
+function wantsCatalog(text: string): boolean {
+  if (CATALOG_INTENTS.some((intent) => text.includes(intent))) {
+    return true;
   }
+  if (!text.includes("cyberguard")) {
+    return false;
+  }
+  return (
+    text.includes("what can") ||
+    text.includes("what does") ||
+    text.includes("what is") ||
+    text.includes("features") ||
+    text.includes("tools") ||
+    text.includes("pages")
+  );
+}
 
-  const best = ranked[0];
-  const second = ranked[1];
+function featureChoices(ranked: ScoredFeature[]): string {
+  return `I can send you to a few matching places in CyberGuard:
 
-  const clearFeatureHit =
-    best.score >= 2 ||
-    hasNavIntent(text) ||
-    text.includes(best.feature.name.toLowerCase()) ||
-    wantsPlatformHelp(text) ||
-    (ranked.length === 1 && best.score >= 1);
-
-  // Strong navigation / feature question → send them to the page.
-  if (clearFeatureHit) {
-    if (
-      second &&
-      second.score >= best.score - 1 &&
-      second.feature.id !== best.feature.id &&
-      (hasNavIntent(text) || second.score >= 3)
-    ) {
-      const options = ranked.slice(0, 4);
-      return `I can send you to a few matching places in CyberGuard:
-
-${options
+${ranked
+  .slice(0, 4)
   .map(
     (entry) =>
       `- [${entry.feature.name}](${entry.feature.path}) — ${entry.feature.summary}`,
@@ -356,12 +525,133 @@ ${options
   .join("\n")}
 
 Which one do you need?`;
-    }
+}
 
+function answersAreClose(best: ScoredFeature, second: ScoredFeature): boolean {
+  return (
+    second.feature.id !== best.feature.id &&
+    second.score >= best.score - 1 &&
+    second.coverage >= 0.5 &&
+    (best.coverage < 1 || second.coverage === 1)
+  );
+}
+
+function hasTaskIntent(text: string): boolean {
+  return (
+    text.includes("how do i") ||
+    text.includes("how can i") ||
+    text.includes("how to") ||
+    text.includes("can i") ||
+    text.includes("how does") ||
+    text.includes("what does the") ||
+    text.includes("what is the") ||
+    text.includes("where")
+  );
+}
+
+function isLocationQuestion(text: string): boolean {
+  return (
+    text.includes("where") ||
+    text.includes("find the") ||
+    text.includes("find my") ||
+    text.includes("take me") ||
+    text.includes("go to") ||
+    text.includes("which page") ||
+    text.includes("which menu") ||
+    text.includes("sidebar") ||
+    text.includes("can't find") ||
+    text.includes("cannot find") ||
+    text.includes("cant find") ||
+    text.includes("looking for") ||
+    text.includes("navigate")
+  );
+}
+
+function mentionsProduct(text: string): boolean {
+  return (
+    text.includes("cyberguard") ||
+    text.includes("this app") ||
+    text.includes("the app") ||
+    text.includes("this program") ||
+    text.includes("the program") ||
+    text.includes("this platform") ||
+    text.includes("the platform") ||
+    text.includes("sidebar") ||
+    text.includes("in the menu")
+  );
+}
+
+/**
+ * Grounded answer for questions about CyberGuard itself.
+ * Returns null when the question is general cybersecurity advice.
+ */
+export function answerProductQuestion(userText: string): string | null {
+  const text = normalize(userText);
+  if (!text || isOffensiveRequest(text)) {
+    return null;
+  }
+
+  const ranked = rankFeatures(text);
+  const keywordLeader = ranked.find((entry) => entry.keywordScore >= 5);
+  const best =
+    keywordLeader &&
+    ranked[0] &&
+    keywordLeader.feature.id !== ranked[0].feature.id &&
+    keywordLeader.keywordScore > ranked[0].keywordScore
+      ? keywordLeader
+      : ranked[0];
+  const second = ranked.find((entry) => entry.feature.id !== best?.feature.id);
+  const locating = isLocationQuestion(text) || mentionsProduct(text);
+  const askingHow =
+    hasTaskIntent(text) && Boolean(best && best.keywordScore >= 3);
+
+  if (best && isSpecificMatch(best)) {
+    if (
+      second &&
+      answersAreClose(best, second) &&
+      second.keywordScore >= best.keywordScore
+    ) {
+      return featureChoices(
+        [best, ...ranked.filter((entry) => entry.feature.id !== best.feature.id)],
+      );
+    }
     return formatFeatureRedirect(best.feature);
   }
 
-  return null;
+  if (wantsCatalog(text)) {
+    return platformCatalogReply();
+  }
+
+  if (
+    best &&
+    best.keywordScore >= 2 &&
+    (!second || second.keywordScore + 1 < best.keywordScore) &&
+    (locating || askingHow)
+  ) {
+    return formatFeatureRedirect(best.feature);
+  }
+
+  if (askingHow && best) {
+    return formatFeatureRedirect(best.feature);
+  }
+
+  if (!locating) {
+    return null;
+  }
+
+  const nameHits = ranked.filter((entry) => entry.coverage >= 0.5);
+  if (nameHits.length >= 2 && nameHits[0].score - nameHits[1].score <= 2) {
+    return featureChoices(nameHits);
+  }
+  if (nameHits.length === 1) {
+    return formatFeatureRedirect(nameHits[0].feature);
+  }
+
+  if (best && best.keywordScore >= 2) {
+    return formatFeatureRedirect(best.feature);
+  }
+
+  return platformCatalogReply({ unmatched: true });
 }
 
 function withToolRedirects(topicId: string, reply: string): string {
@@ -379,7 +669,7 @@ function matchReply(userText: string): string {
     return OUT_OF_SCOPE_REPLY;
   }
 
-  const platformReply = matchPlatformReply(text);
+  const platformReply = answerProductQuestion(text);
   if (platformReply) {
     return platformReply;
   }

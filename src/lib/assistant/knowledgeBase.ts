@@ -911,7 +911,7 @@ Private browsing reduces local leftovers; it does not hide activity from the net
 - [Dashboard](/dashboard) — home overview
 - [Website Tracker](/website-tracker) — site risk scores
 - [Email Scanner](/email-scanner) — phishing scans (paste or Gmail)
-- [Security Checker](/security-checker) — security checks
+- [Security Checker](/security-checker) — File Checker, Password Checker, Phone Number Checker, and Email Address Checker
 - [Reports](/reports) — report summaries
 - [Settings](/settings) — preferences
 - Login / Sign up — buttons at the top of the sidebar

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   FileText,
   KeyRound,
@@ -59,6 +60,14 @@ type CheckerType =
   | "email"
   | "breach";
 
+const CHECKER_LINKS = ["file", "password", "phone", "email"] as const;
+
+function isCheckerLink(
+  value: string | null,
+): value is Exclude<CheckerType, "breach"> {
+  return CHECKER_LINKS.some((checker) => checker === value);
+}
+
 type FileScanResult = {
   filename: string;
   file_size: number;
@@ -87,6 +96,7 @@ function SecurityChecker() {
     () => loadGmailSession() || ""
   );
   const [gmailPickerOpen, setGmailPickerOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
 
   useEffect(() => {
@@ -109,13 +119,13 @@ function SecurityChecker() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const session = searchParams.get("gmail_session");
+    const error = searchParams.get("gmail_error");
+    const checker = searchParams.get("checker");
 
-    const session = params.get("gmail_session");
-    const error = params.get("gmail_error");
-    const checker = params.get("checker");
-
-    if (checker === "file" || session) {
+    if (isCheckerLink(checker)) {
+      setActiveChecker(checker);
+    } else if (session) {
       setActiveChecker("file");
     }
 
@@ -133,20 +143,13 @@ function SecurityChecker() {
     }
 
     if (session || error || checker) {
-      params.delete("gmail_session");
-      params.delete("gmail_error");
-      params.delete("checker");
-
-      const remaining = params.toString();
-
-      window.history.replaceState(
-        {},
-        "",
-        window.location.pathname +
-          (remaining ? `?${remaining}` : "")
-      );
+      const next = new URLSearchParams(searchParams);
+      next.delete("gmail_session");
+      next.delete("gmail_error");
+      next.delete("checker");
+      setSearchParams(next, { replace: true });
     }
-  }, []);
+  }, [searchParams, setSearchParams]);
 
   const connectGmail = () => {
     if (!isLoggedIn) return;

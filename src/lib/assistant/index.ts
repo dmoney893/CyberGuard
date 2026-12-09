@@ -1,4 +1,4 @@
-import { localGuidedProvider } from "./localGuidedProvider";
+import { generativeProvider } from "./generativeProvider";
 import type { AssistantReplyProvider } from "./types";
 
 export type {
@@ -9,6 +9,6 @@ export type {
 export { SUGGESTED_PROMPTS } from "./types";
 
 /**
- * Local guided knowledge base + CyberGuard page redirects.
+ * Generative Cyber Assistant (Groq) with a local guide fallback.
  */
-export const assistantProvider: AssistantReplyProvider = localGuidedProvider;
+export const assistantProvider: AssistantReplyProvider = generativeProvider;
