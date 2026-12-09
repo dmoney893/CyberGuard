@@ -134,7 +134,13 @@ type TerminationResult = {
   message: string;
 };
 
-type SortField = "name" | "pid" | "cpu_percent" | "memory_mb";
+type SortField =
+  | "name"
+  | "pid"
+  | "cpu_percent"
+  | "memory_mb"
+  | "status"
+  | "risk_score";
 
 type ProcessTreeNode = SystemProcess & {
   children: ProcessTreeNode[];
@@ -728,8 +734,15 @@ const [applicationCheck, setApplicationCheck] =
       );
     })
     .sort((a, b) => {
-      const aValue = a[sortField];
-      const bValue = b[sortField];
+      const aValue =
+        sortField === "risk_score"
+          ? a.analysis.risk_score
+          : a[sortField];
+
+      const bValue =
+        sortField === "risk_score"
+          ? b.analysis.risk_score
+          : b[sortField];
 
       let comparison: number;
 
@@ -1504,6 +1517,12 @@ const confirmProcessTermination = async () => {
                   <option value="pid">
                     PID
                   </option>
+                  <option value="status">
+                    Status
+                  </option>
+                  <option value="risk_score">
+                    Risk Score
+                  </option>
                 </select>
               </div>
             </div>
@@ -1571,9 +1590,28 @@ const confirmProcessTermination = async () => {
                         </button>
                       </th>
 
-                    <th>Status</th>
+                    <th>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("status")}
+                      >
+                        Status
+                        <ArrowUpDown size={13} />
+                      </button>
+                    </th>
+
                     <th>Analysis</th>
-                    <th>Risk Score</th>
+
+                    <th>
+                      <button
+                        type="button"
+                        onClick={() => handleSort("risk_score")}
+                      >
+                        Risk Score
+                        <ArrowUpDown size={13} />
+                      </button>
+                    </th>
+
                     <th>Details</th>
                     </tr>
                   </thead>

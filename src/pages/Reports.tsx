@@ -5,6 +5,9 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowRightLeft,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
   ArrowUpRight,
   AtSign,
   CalendarDays,
@@ -568,6 +571,21 @@ function ReportsContent() {
   const [compareLaterEnd, setCompareLaterEnd] = useState("");
   const [search, setSearch] = useState("");
 
+  const [sortField, setSortField] = useState<"finding" | "time" | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+
+  const handleSort = (field: "finding" | "time") => {
+    if (sortField !== field) {
+      setSortField(field);
+      setSortDirection("asc");
+    } else if (sortDirection === "asc") {
+      setSortDirection("desc");
+    } else {
+      setSortField(null);
+      setSortDirection("asc");
+    }
+  };
+
   const [selectedCategory, setSelectedCategory] = useState<Category | "all">(
     "all",
   );
@@ -955,24 +973,71 @@ function ReportsContent() {
 
   const shown = useMemo(
     () =>
-      items.filter((item) => {
-        if (selectedCategory !== "all" && item.category !== selectedCategory) {
-          return false;
+      items
+        .filter((item) => {
+          if (selectedCategory !== "all" && item.category !== selectedCategory) {
+            return false;
+          }
+
+          const q = search.trim().toLowerCase();
+
+          return (
+            !q ||
+            [
+              item.title,
+              item.detail,
+              FINDINGS[item.finding],
+              ...(item.notes ?? []),
+            ].some((value) => value.toLowerCase().includes(q))
+          );
+        })
+        .sort((a, b) => {
+        if (sortField === null) {
+          return Date.parse(b.occurredAt) - Date.parse(a.occurredAt);
         }
 
-        const q = search.trim().toLowerCase();
+        const direction = sortDirection === "asc" ? 1 : -1;
 
-        return (
-          !q ||
-          [
-            item.title,
-            item.detail,
-            FINDINGS[item.finding],
-            ...(item.notes ?? []),
-          ].some((value) => value.toLowerCase().includes(q))
-        );
-      }),
-    [items, selectedCategory, search],
+          if (sortField === "finding") {
+            const getSeverity = (item: ReportItem): number | null => {
+              if (item.category === "news") return null;
+
+              if (item.category === "passwords" && item.passwordStrength) {
+                if (item.passwordStrength === "strong") return 1;
+                if (item.passwordStrength === "moderate") return 2;
+                if (item.passwordStrength === "weak") return 3;
+              }
+
+              switch (item.finding) {
+                case "safe":
+                  return 1;
+                case "suspicious":
+                  return 2;
+                case "high":
+                  return 3;
+                default:
+                  return null;
+              }
+            };
+
+            const aSeverity = getSeverity(a);
+            const bSeverity = getSeverity(b);
+
+            if (aSeverity === null && bSeverity !== null) return 1;
+            if (aSeverity !== null && bSeverity === null) return -1;
+
+            return (
+              ((aSeverity ?? 0) - (bSeverity ?? 0)) * direction ||
+              Date.parse(b.occurredAt) - Date.parse(a.occurredAt)
+            );
+          }
+
+          return (
+            (Date.parse(a.occurredAt) - Date.parse(b.occurredAt)) *
+            direction
+          );
+        }),
+    [items, selectedCategory, search, sortField, sortDirection],
   );
 
   const periodLabel = periodLabelOf(range, start, end);
@@ -1818,9 +1883,41 @@ function ReportsContent() {
                 <span>Activity</span>
                 <span>Category</span>
 
-                {selectedCategory !== "news" && <span>Finding</span>}
+                {selectedCategory !== "news" && (
+                  <span>
+                    <button
+                      type="button"
+                      className="report-sort-button"
+                      onClick={() => handleSort("finding")}
+                    >
+                      Finding
+                      {sortField !== "finding" ? (
+                        <ArrowUpDown size={13} />
+                      ) : sortDirection === "asc" ? (
+                        <ArrowUp size={13} />
+                      ) : (
+                        <ArrowDown size={13} />
+                      )}
+                    </button>
+                  </span>
+                )}
 
-                <span>Time</span>
+                <span>
+                  <button
+                    type="button"
+                    className="report-sort-button"
+                    onClick={() => handleSort("time")}
+                  >
+                    Time
+                    {sortField !== "time" ? (
+                      <ArrowUpDown size={13} />
+                    ) : sortDirection === "asc" ? (
+                      <ArrowUp size={13} />
+                    ) : (
+                      <ArrowDown size={13} />
+                    )}
+                  </button>
+                </span>
               </div>
 
               <div className="report-log-table">
