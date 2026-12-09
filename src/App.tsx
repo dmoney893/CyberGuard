@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 
 import AlertNotifier from "./components/AlertNotifier";
 import PageErrorBoundary from "./components/PageErrorBoundary";
@@ -28,12 +28,18 @@ import "./App.css";
 function App() {
   const { session, loading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const isResetPage = location.pathname === "/reset-password";
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
 
   const [agentModalOpen, setAgentModalOpen] = useState(false);
+    useEffect(() => {
+    if (!loading && session?.user.id) {
+      setAuthModalOpen(false);
+    }
+  }, [loading, session?.user.id]);
 
   useEffect(() => {
     if (loading || !session?.user.id || isResetPage) {
@@ -56,6 +62,7 @@ function App() {
 
   const closeAgentModal = () => {
     setAgentModalOpen(false);
+    setAuthModalOpen(false);
 
     if (session?.user.id) {
       try {
@@ -64,8 +71,9 @@ function App() {
           "dismissed"
         );
       } catch {
-        // Session storage may be unavailable.
       }
+
+      navigate("/dashboard", { replace: true });
     }
   };
 
