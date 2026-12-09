@@ -453,7 +453,7 @@ function WebsiteTrackerContent() {
           <ol>
             <li>Extract the ZIP to a folder you will keep on your computer.</li>
             <li>Open <code>chrome://extensions</code> in Chrome and enable Developer mode.</li>
-            <li>Choose <strong>Load unpacked</strong> and select the extracted folder containing <code>manifest.json</code>.</li>
+            <li>Choose <strong>Load unpacked</strong> and select the extracted CyberGuard extension folder.</li>
             <li>Click <strong>Connect dashboard to save history</strong> in the extension popup. Sign in and refresh the published website.</li>
           </ol>
           <p>To update: replace the extracted files, click Reload in Chrome, and refresh CyberGuard.</p>
