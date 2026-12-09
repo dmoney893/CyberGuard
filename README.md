@@ -1,5 +1,76 @@
 # CyberGuard
 
+ # Authors:
+
+1. Daniel Gron
+2. Brenda Galdamez
+3. Bazal Khan
+4. Jeantonio Stsurin
+5. Juan Ventura
+
+# System Access
+
+Live Application: https://cyberguard-omega-sable.vercel.app
+
+Source Code: https://github.com/dmoney893/CyberGuard
+
+Application Releases: https://github.com/dmoney893/CyberGuard/releases
+
+CyberGuard is available as a web-based application. Users can access general cybersecurity tools without installing additional software or creating an account.
+
+Users can register their own accounts directly through the website. No shared administrator credentials are required for general application testing.
+
+Advanced device scanning and system monitoring require the CyberGuard desktop agent for the user's operating system. Website activity monitoring requires the CyberGuard Chrome extension.
+
+# Highlights
+
+1. Centralized cybersecurity dashboard
+2. Guest and authenticated user access
+3. Phishing detection
+4. Gmail integration
+5. Website security analysis and activity monitoring
+6. Chrome browser extension
+7. File, password, phone number, and email address
+8. Local device scanning
+9. System performance monitoring
+10. Application network activity monitoring
+11. Windows startup application management
+12. Cybersecurity assistant
+13. Cybersecurity news and saved articles
+14. Security reports and activity history
+15. Organization-based Team Security
+16. Windows and macOS desktop agents
+
+# Project Overview
+
+CyberGuard is an integrated cybersecurity platform developed by Computer Science students at Farmingdale State College as part of their senior capstone project. The application was designed to help individuals and organizations identify potential cybersecurity threats, monitor digital activity, and improve their overall security awareness through a centralized and accessible platform.
+
+As technology continues to advance, cybersecurity threats such as phishing emails, malicious websites, compromised credentials, suspicious files, and unauthorized system activity have become increasingly common. Many users lack the technical knowledge or resources necessary to identify these threats effectively. Existing cybersecurity solutions may also require multiple separate applications, making security management more complicated for everyday users.
+
+CyberGuard addresses these challenges by combining multiple cybersecurity tools into a single application. Users can analyze suspicious emails, evaluate websites, check potentially compromised information, monitor local device activity, and receive guidance on cybersecurity-related questions. The platform also provides cybersecurity news to help users remain informed about emerging threats and industry developments.
+
+The application supports both guest and authenticated users. Guest users can access general cybersecurity tools without creating an account, while registered users can access additional functionality, save supported security activity, and use advanced device monitoring features.
+
+CyberGuard uses a hybrid architecture consisting of a web-based frontend, a hosted backend, a database, a browser extension, and a locally installed desktop agent. The browser extension enables website activity monitoring, while the desktop agent provides access to local system information that cannot normally be accessed through a web browser. The desktop agent connects to the website through a pairing process that requires user interaction.
+
+The platform also incorporates Team Security, allowing organizations to establish website protection rules, manage members, review shared security findings, publish security notices, and monitor supported organizational security activity. Privacy considerations are incorporated through consent-based information sharing and separation of personal and organizational data.
+
+The primary objective of CyberGuard is to make cybersecurity tools more accessible while providing users with practical resources to identify potential threats and make informed security decisions. CyberGuard is intended to complement existing security solutions rather than replace professional antivirus software or enterprise security systems.
+
+# System Architecture
+
+CyberGuard consists of five primary components:
+
+1. Frontend: Provides the user interface and access to cybersecurity features.
+2. Backend: Processes application requests, performs security analysis, and communicates with supported external services.
+3. Database and Authentication: Manages user authentication, supported activity history, and organization-related information.
+4. Browser Extension: Monitors website activity and applies supported website protection rules.
+5. Desktop Agent: Runs locally on the user's computer and provides access to supported device scanning and system monitoring capabilities.
+
+The frontend is hosted on Vercel, the backend is hosted on Render, and Supabase provides authentication and database services.
+
+
+
 # Windows Desktop Agent
 
 When installing CyberGuard on Windows, Microsoft Defender SmartScreen may display a "Windows protected your PC" warning. This may occur because CyberGuard is currently distributed without a digital code-signing certificate.
@@ -79,8 +150,77 @@ their SHA-256 hashes before extracting; it does not run a system-wide installer.
 
 CyberGuard is a React + Vite frontend with a FastAPI (Python) backend. The **Email Scanner** checks emails for phishing and reports a risk score, a classification (`SAFE` / `PHISHING`), a confidence value, and a plain-English explanation of why.
 
-## Using the Email Scanner
 
+# User Registration
+
+1. Navigate to the official CyberGuard website.
+2. Select Sign Up.
+3. Enter the required account information.
+4. Complete the registration process.
+5. Verify your email address if prompted.
+6. Log in to access authenticated features.
+
+# User Login
+
+1. Navigate to the official CyberGuard website.
+2. Select Log In.
+3. Enter your registered email address and password.
+4. Access the logged-in dashboard.
+
+# Guest Dashboard
+Users who are not logged in can access the following Quick Security Tools:
+
+1. Website Tracker
+2. Email Scanner
+3. Security Checker
+4. Cyber Assistant
+5. CyberTech News
+6. Device Scanner and System Guardian are displayed separately as account-required security tools.
+
+# Security Checker
+
+Security Checker provides users with tools to evaluate potentially suspicious information.
+
+Supported checking categories include:
+
+1. Files
+2. Passwords
+3. Phone numbers
+4. Email addresses
+
+Users select the appropriate security checking tool, enter the required information or upload a supported file, and review the available security results.
+
+Security results should be treated as indicators of potential risk rather than guarantees that an item is safe or malicious.
+
+# Device Scanner
+Device Scanner allows authenticated users to perform supported local device security checks.
+
+# System Guardian
+System Guardian provides users with information about their local computer's activity and performance.
+
+Supported functionality includes:
+
+1. CPU monitoring
+2. Memory monitoring
+3. Disk monitoring
+4. GPU monitoring, where supported
+5. Running process monitoring
+6. Application network activity
+7. Process termination, where supported
+8. Security activity monitoring
+9. Startup application management
+10. Users must log in and connect the CyberGuard desktop agent before accessing local system information.
+
+# Reports
+The Reports feature allows authenticated users to review supported security activity and findings.
+Reports provide a centralized location for reviewing available historical security information.
+Organization administrators can access supported shared member reports when members have accepted the applicable information-sharing disclosure.
+
+# Settings
+The Settings page provides access to supported account and application preferences, as well as desktop agent downloads.
+
+
+## Using the Email Scanner
 Open the app and go to **Email Scanner** (`/email-scanner`). Choose one of two modes. Each scan handles up to 50 emails.
 
 ### Option 1: Paste emails manually
