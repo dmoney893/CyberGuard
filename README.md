@@ -104,12 +104,6 @@ in the website's pairing form. Codes expire after five minutes and are single us
 Allow browser permission to connect to apps on this device when requested.
 Refreshing the website currently requires pairing again.
 
-The desktop agent permits this exact PR branch preview for pre-merge testing:
-`https://cyberguard-git-feature-mac-agent-installer-dmoney893.vercel.app`.
-Open Device Scanner there manually and use the port shown in the app. This is
-an explicit desktop-agent exception, not a wildcard preview rule, and does not
-change the browser extension's separate account-linking allowlist.
-
 Build on Apple Silicon using a Python 3.13 installation that includes Tkinter:
 
 ```bash
@@ -123,9 +117,8 @@ starting definitions, licenses, and the matching upstream source archive.
 The full ZIP exceeds GitHub's 100 MB file limit: distribute it as a GitHub Release
 asset named `CyberGuard-Agent-mac-arm64.zip` on release `mac-agent-v1.2.0`.
 The download button defaults to that release URL; `VITE_MAC_AGENT_DOWNLOAD_URL`
-can override it. Publish the release before merging the download-link change.
-It does not deploy the website. After rebuilding, test opening the app from Finder,
-pairing, device checks, System Guardian, and a malware scan.
+can override it. After rebuilding, test agent pairing, device checks, System Guardian,
+and a malware scan.
 
 The Mac app includes ClamAV 1.5.5 and its dependencies/certificates. On first launch
 it copies starting definitions to the user's Library/Application Support/CyberGuard
@@ -246,7 +239,7 @@ CyberGuard requests `gmail.modify` so it can read messages and move emails you c
 ## Running it on a new device
 
 ### Prerequisites
-- [Node.js](https://nodejs.org) 18 or newer (includes npm)
+- [Node.js](https://nodejs.org) 20.19+ or 22.12+ (includes npm)
 - [Python](https://www.python.org/downloads/) 3.10 or newer
 - Git
 
@@ -275,18 +268,23 @@ npm install
 Finally, add your settings to `src/backend/.env` and the root `.env` (see [Configuration](#configuration)).
 
 ### 2. Run the app
-From the project root, on Windows, macOS or Linux:
+Run these in separate terminals from the project root:
+
 ```bash
-npm run dev:all
+# Terminal 1: backend
+npm run backend
 ```
-This starts the frontend and the backend together in one terminal. `npm run backend` picks the right virtual environment Python for your OS automatically (`.venv\Scripts\python.exe` on Windows, `.venv/bin/python` on macOS/Linux).
+
+```bash
+# Terminal 2: frontend
+npm run dev -- --port 5173 --strictPort
+```
 
 - Frontend: http://localhost:5173
-- Backend health check: http://localhost:8000/api/health should show `{"status":"healthy"}`. Interactive API docs are at http://localhost:8000/docs.
+- Backend health: http://localhost:8000/api/health
+- API docs: http://localhost:8000/docs
 
-Stop both with `Ctrl+C`.
-
-To run them in separate terminals instead, use `npm run backend` in one and `npm run dev` in the other.
+Stop each with `Ctrl+C`. Device Scanner and System Guardian also require the desktop agent.
 
 ## Configuration
 
@@ -312,7 +310,7 @@ Keep all backend credentials in `src/backend/.env`; never copy them into the fro
 
 For testers, Website Tracker has a **Download Chrome extension ZIP** link. Extract
 it to a permanent folder, open `chrome://extensions`, enable Developer mode, and
-choose **Load unpacked** with the folder containing `manifest.json`. Refresh the
+choose **Load unpacked** and select the extracted CyberGuard extension folder. Refresh the
 published CyberGuard website and sign in. No desktop agent or local backend is
 needed for extension monitoring. The ZIP includes installation/update instructions.
 It is a manual test installation, with no automatic updates.
@@ -329,13 +327,15 @@ cannot link extension accounts. Do not wildcard preview origins.
 
 The extension checks websites using Google Web Risk, OpenPhish, and URL/page signals. Website Tracker shows saved visits, risk scores, and explanations, with search, filters, personal blocking, and history deletion. Scores indicate evidence strength, not a probability that a site is unsafe.
 
+For developers building from source:
+
 ```bash
 npm run build:extension
 ```
 
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select `extension/dist`.
-3. Keep the backend running. Sign in to CyberGuard and open **Website Tracker** to connect history saving.
+3. Sign in to CyberGuard and open **Website Tracker** to connect history saving. The extension uses the hosted backend.
 
 Use the popup to control monitoring, floating notifications, and personal website blocks. Organization rules show Warn, Block, or temporary-access status. Page checks do not collect entered values or raw page contents.
 
@@ -368,7 +368,7 @@ Create an organization from the team toolbar, invite verified accounts inside Cy
 - **Website protection:** Admins publish Warn or Block rules for enrolled browser profiles. Members can continue past warnings or request review of a block.
 - **Temporary access:** Admins can approve one member for 15 minutes, 1 hour, 4 hours, or 24 hours. Normal website use is allowed; personal blocks and other matching restrictions still apply. Expiry is handled locally, although Chrome can delay it during sleep. Early revocation requires synchronization.
 - **Security inbox:** Members explicitly share selected findings. Admins respond with guidance or website actions and can archive handled findings without changing protection.
-- **Team notices:** Admins share News articles with guidance or publish custom general announcements. Members acknowledge notices; admins can pin announcements and set expiration dates.
+- **Team notices:** Admins share News articles with guidance or publish custom general announcements. Members acknowledge notices; admins can pin announcements, set expiration dates, archive them, or permanently delete them after an in-app confirmation.
 - **Presence:** Members explicitly accept required Active/Away and approximate device/OS sharing. Admins retain optional sharing. Presence covers CyberGuard activity only, with a two-second Away grace period.
 - **Organization lifecycle:** Owners can archive, restore, or delete a team. Archive preserves read-only records but revokes browser connections and temporary approvals; members reconnect after restoration.
 
